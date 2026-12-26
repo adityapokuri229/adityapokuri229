@@ -1,5 +1,6 @@
 <!-- The spacing is drawn into the images, so keep each pair touching: no spaces between them. -->
 <div align="center"><img src="assets/header.svg" width="820" align="top" alt="Aditya Pokuri. Entrepreneur and developer. I build businesses and ship to prod. Behind the name, a night map of Bengaluru's bus network with buses moving along it."></div>
+<div align="center"><img src="assets/session.svg" width="820" align="top" alt="A terminal. It opens askweave.xyz: say it on WhatsApp, get a real app or site, for grassroots India. Then asktrace.app: read notes, solve past papers, ask an AI tutor, for CBSE 11 and 12."></div>
 <div align="center"><a
   href="https://askweave.xyz"><img src="assets/lead-weave.svg" width="410" align="top" alt="Weave: send a WhatsApp, get back a real app or website. Built for grassroots India. A voice note in English, then in Hindi, asks for a bakery website that can take orders, and Weave builds the website, orders backend and database."></a><a
   href="https://asktrace.app"><img src="assets/lead-trace.svg" width="410" align="top" alt="Trace: notes, past papers and an AI tutor that knows where you are. CBSE 11 and 12."></a></div>
