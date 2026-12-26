@@ -50,6 +50,12 @@ def text(s, x, y, size, fill, path=SANS, weight=400, track=0, anchor="start", ex
     return f'<path d="{pen.getCommands()}" fill="{fill}" {extra}/>'
 
 
-def svg(w, h, body, css="", label=""):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" aria-label="{label}">'
+GAP = 20  # pixels between any two blocks on the page
+
+
+def svg(w, h, body, css="", label="", shown=800):
+    """`shown` is the drawing's width on the page. Half a gap of empty space goes on every side,
+    so blocks placed edge to edge end up exactly GAP apart."""
+    p = round(GAP / 2 * w / shown, 3)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-p} {-p} {w + 2 * p:.3f} {h + 2 * p:.3f}" role="img" aria-label="{label}">'
             f'<style>{css}@media(prefers-reduced-motion:reduce){{*{{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}}}</style>{body}</svg>')

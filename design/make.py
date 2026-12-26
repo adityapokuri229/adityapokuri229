@@ -24,22 +24,69 @@ for d, col, sw in zip(tiers, ("#4a3a24", "#a8712a", "#ffb547"), (1, 1.5, 2.2)): 
 body += f'<path d="{dots}" stroke="#ffd591" stroke-width="2.4" opacity=".55"/></g>'
 for i, r in enumerate(runs): body += f'<path class="bus" pathLength="1000" d="{r[2]}" style="animation-duration:{max(14, r[0] / 45):.0f}s;animation-delay:-{i * 5}s"/>'
 body += f'<rect width="{W}" height="{H}" fill="url(#f)"/>'
-body += text("Aditya", 56, 212, 104, "#fff", weight=750, track=-.035) + text("Pokuri", 56, 312, 104, "#fff", weight=750, track=-.035)
-body += text("I build apps and open-source tools", 60, 368, 25, "#d8d2c6", weight=450) + text("in Bengaluru.", 60, 400, 25, "#d8d2c6", weight=450)
+body += text("Aditya", 56, 206, 104, "#fff", weight=750, track=-.035) + text("Pokuri", 56, 306, 104, "#fff", weight=750, track=-.035)
+body += text("Entrepreneur.", 60, 372, 33, "#ffb547", weight=650, track=-.01)
+body += text("I build businesses and ship to prod.", 60, 414, 33, "#e6e0d4", weight=450, track=-.01)
 body += "</g>"
-(OUT / "header.svg").write_text(svg(W, H, body, css, "Aditya Pokuri. I build apps and open-source tools in Bengaluru."))
+(OUT / "header.svg").write_text(svg(W, H, body, css, "Aditya Pokuri. Entrepreneur. I build businesses and ship to prod."))
+
+# ---------- Terminal: three real commands with their real output, trimmed ----------
+W, H, SIZE, STEP = 1200, 262, 26, 38
+SCENES = [
+    ("yap", "yap", [
+        [("you say    ", "dim"), ("meet at 7, sorry 8", "text")],
+        [("yap types  ", "dim"), ("Meet at 8 PM", "good")],
+        [("any app on Linux, Windows and macOS", "dim")]]),
+    ("reelqueue", "reelqueue demo", [
+        [("Mon 07 Jan 19:00  instagram  ", "text"), ("live", "good")],
+        [("Mon 07 Jan 19:00  youtube    ", "text"), ("live", "good")],
+        [("OK: no clashes, no duplicates", "dim")]]),
+    ("namma-bmtc", "curl -sL nammabmtcdb-api.onrender.com/routes/500-D | jq", [
+        [('"name": ', "dim"), ('"BEL Factory \u21d4 Central Silk Board"', "good"), (",", "dim")],
+        [('"category": ', "dim"), ('"orbital"', "good"), (",", "dim")],
+        [('"stops_count": ', "dim"), ("40", "text"), (",", "dim")]]),
+]
+INK = dict(text="#e6e0d4", dim="#8d8a83", good="#ffb547")
+LOOP, TURN = 18, 100 / len(SCENES)  # seconds for all scenes, and each scene's share in percent
+css = f".s,.x,.o{{animation-duration:{LOOP}s;animation-iteration-count:infinite;animation-timing-function:step-end}}.x{{transform-box:fill-box;transform-origin:left}}@keyframes blink{{50%{{opacity:0}}}}.cur{{animation:blink 1s step-end infinite}}"
+body = f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="17" fill="#0b0d12" stroke="#2b2f36" stroke-width="2"/><path d="M1 56H{W - 1}" stroke="#2b2f36" stroke-width="2"/>'
+tab_x = 40
+for i, (tab, cmd, lines) in enumerate(SCENES):
+    start, end = i * TURN, (i + 1) * TURN
+    typed = start + 1.5 + min(9, len(cmd) * .45)
+    def window(name, a, b):  # visible only between a and b percent of the loop
+        before = "0%{opacity:0}" if a > 0 else ""
+        after = f"{b:.2f}%{{opacity:0}}" if b < 100 else ""
+        return f"@keyframes {name}{{{before}{a:.2f}%{{opacity:1}}{after}}}"
+    css += window(f"s{i}", start, end) + window(f"o{i}", typed + 1.5, end)
+    css += f"@keyframes x{i}{{0%{{transform:scaleX(0)}}{start + 1.5:.2f}%{{transform:scaleX(0);animation-timing-function:steps({len(cmd)})}}{typed:.2f}%,to{{transform:scaleX(1)}}}}"
+    hide = "" if i == 0 else ' opacity="0"'  # what shows if animation is off
+    tw = width(tab, 21, MONO)
+    body += text(tab, tab_x, 36, 21, "#66645f", MONO)
+    body += f'<g class="s" style="animation-name:s{i}"{hide}>' + text(tab, tab_x, 36, 21, "#e6e0d4", MONO) + f'<rect x="{tab_x}" y="53" width="{tw:.0f}" height="4" rx="2" fill="#ffb547"/>'
+    y = 102
+    cw, px = width(cmd, SIZE, MONO), 40 + width("$ ", SIZE, MONO)
+    body += text("$", 40, y, SIZE, "#ffb547", MONOB)
+    body += f'<clipPath id="t{i}"><rect class="x" style="animation-name:x{i}" x="{px:.1f}" y="{y - 30}" width="{cw + 2:.1f}" height="42"/></clipPath><g clip-path="url(#t{i})">' + text(cmd, px, y, SIZE, "#fff", MONO) + "</g>"
+    body += f'<g class="o" style="animation-name:o{i}">'
+    for n, parts in enumerate(lines):
+        x = 40
+        for value, ink in parts:
+            body += text(value, x, y + 44 + n * STEP, SIZE, INK[ink], MONO); x += len(value) * width("0", SIZE, MONO)
+    body += "</g></g>"; tab_x += tw + 44
+(OUT / "terminal.svg").write_text(svg(W, H, body, css, "Terminal showing yap, reelqueue and Namma BMTC running"))
 
 # ---------- Project cards ----------
-W, H = 600, 330
+W, H = 600, 296
 
 
 def card(name, bg, ink, soft, title, lines, art, css="", border=None):
-    b = f'<defs><clipPath id="r"><rect width="{W}" height="{H}" rx="22"/></clipPath></defs><g clip-path="url(#r)"><rect width="{W}" height="{H}" fill="{bg}"/>{art}'
-    b += text(title, 34, 240, 42, ink, weight=750, track=-.025)
-    for i, l in enumerate(lines): b += text(l, 35, 273 + i * 28, 21.5, soft, weight=500)
+    b = f'<defs><clipPath id="r"><rect width="{W}" height="{H}" rx="22"/></clipPath></defs><g clip-path="url(#r)"><rect width="{W}" height="{H}" fill="{bg}"/><g transform="translate(0 -14)">{art}</g>'
+    b += text(title, 34, 214, 40, ink, weight=750, track=-.025)
+    for i, l in enumerate(lines): b += text(l, 35, 246 + i * 27, 21, soft, weight=500)
     b += "</g>"
     if border: b += f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="21" fill="none" stroke="{border}" stroke-width="2"/>'
-    (OUT / f"card-{name}.svg").write_text(svg(W, H, b, css, f"{title}: {' '.join(lines)}"))
+    (OUT / f"card-{name}.svg").write_text(svg(W, H, b, css, f"{title}: {' '.join(lines)}", shown=390))
 
 
 # yap: hold the keys, speak
@@ -90,18 +137,21 @@ for i, c in enumerate(cs):
 card("stock", "#0d5a40", "#fff", "#c5e8d6", "Stock Market Simulator", ["Real-time trading simulation, built", "for a live school competition."], art,
      "@keyframes c{from{opacity:0}to{opacity:1}}.c{animation:c .25s both}")
 
-# done-chime: ding
+# donechime: ding
 art = "".join(f'<circle class="r" cx="300" cy="98" r="40" fill="none" stroke="#7a4bd6" stroke-width="4" style="animation-delay:{i * 1.1}s"/>' for i in range(3))
 art += '<circle cx="300" cy="98" r="40" fill="#7a4bd6"/><path d="M282 99l13 13 24-27" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
 card("chime", "#efe7fb", "#24123f", "#56427a", "donechime", ["Claude Code plugin that plays a", "chime when the work is done."], art,
-     "@keyframes r{from{transform:scale(1);opacity:.8}to{transform:scale(2.25);opacity:0}}.r{transform-box:fill-box;transform-origin:center;animation:r 3.3s linear infinite}")
+     "@keyframes r{from{transform:scale(1);opacity:.8}to{transform:scale(1.95);opacity:0}}.r{transform-box:fill-box;transform-origin:center;animation:r 3.3s linear infinite}")
 
 
-# Link buttons
-def button(name, bg, fg, label, icon):
-    w = 78 + width(label, 25, weight=650); w = round(w + 26)
-    b = f'<rect width="{w}" height="64" rx="16" fill="{bg}"/><g transform="translate(22 14)">{icon}</g>' + text(label, 70, 41, 25, fg, weight=650, track=-.01)
-    (OUT / f"link-{name}.svg").write_text(svg(w, 64, b, "", label)); return w
-sz = {}
-sz["linkedin"] = button("linkedin", "#0a66c2", "#fff", "LinkedIn", '<rect width="36" height="36" rx="7" fill="#fff"/>' + text("in", 18, 28, 27, "#0a66c2", weight=800, track=-.04, anchor="middle"))
-sz["trace"] = button("trace", "#ffb547", "#2a1a02", "asktrace.app", '<path d="M8 28L28 8M12 8h16v16" fill="none" stroke="#2a1a02" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>')
+# Links, the same width as a card
+def link(name, label, icon):
+    w, h = 600, 84
+    b = f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="21" fill="#0b0d12" stroke="#2b2f36" stroke-width="2"/><g transform="translate(30 22)">{icon}</g>'
+    b += text(label, 88, 51, 25, "#fff", weight=600, track=-.01)
+    b += '<path d="M544 51l18-18M549 33h13v13" fill="none" stroke="#8d8a83" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    (OUT / f"link-{name}.svg").write_text(svg(w, h, b, "", label, shown=390))
+
+
+link("linkedin", "LinkedIn", '<rect width="40" height="40" rx="9" fill="#0a66c2"/>' + text("in", 20, 31, 29, "#fff", weight=800, track=-.04, anchor="middle"))
+link("trace", "asktrace.app", '<path d="M4 30C12 30 10 10 20 10S28 26 36 8" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><g fill="#fff"><circle cx="4" cy="30" r="5"/><circle cx="20" cy="10" r="5"/><circle cx="36" cy="8" r="5"/></g>')
