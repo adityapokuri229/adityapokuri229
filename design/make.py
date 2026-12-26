@@ -30,73 +30,55 @@ body += text("I build businesses and ship to prod.", 60, 414, 33, "#e6e0d4", wei
 body += "</g>"
 (OUT / "header.svg").write_text(svg(W, H, body, css, "Aditya Pokuri. Entrepreneur and developer. I build businesses and ship to prod."))
 
-# ---------- Terminal: opens Weave, then Trace, in one scrolling session ----------
-W, TOPBAR, PIXEL, PITCH = 1200, 48, 22, 250  # PITCH is the height of one command and its output
-H = TOPBAR + PITCH + 78
-SIZE = 30; cw = width("0", SIZE, MONO); x0, px = 42, 42 + 4 * cw
-FONT = {"W": "10001 10001 10001 10101 10101 10101 01010", "E": "11111 10000 10000 11110 10000 10000 11111", "A": "01110 10001 10001 11111 10001 10001 10001",
-        "V": "10001 10001 10001 10001 10001 01010 00100", "T": "11111 00100 00100 00100 00100 00100 00100", "R": "11110 10001 10001 11110 10100 10010 10001", "C": "01111 10000 10000 10000 10000 10000 01111"}
-SCREENS = [("open askweave.xyz", "WEAVE", [("say", "it on WhatsApp"), ("get", "a real app or site"), ("for", "grassroots India")], "#4fd08f"),
-           ("open asktrace.app", "TRACE", [("read", "notes"), ("solve", "past papers"), ("ask", "an AI tutor"), ("for", "CBSE 11 and 12")], "#ffb547")]
-# Each phase: the word is drawn, its facts print, a new prompt waits, the next command is typed, the screen scrolls.
-FACTS, PROMPT, TYPE, KEY, PHASE = 1.3, 2.6, 5.2, .075, 7.2
-LOOP = PHASE * len(SCREENS)
-pc = lambda t: f"{t / LOOP * 100:.2f}%"
-css = f".a{{animation-duration:{LOOP}s;animation-iteration-count:infinite;animation-timing-function:step-end}}.l,.e{{transform-box:fill-box;transform-origin:left}}.e{{transform-origin:right}}.k{{animation:k 1.06s step-end infinite}}@keyframes k{{50%{{opacity:0}}}}"
-def frames(name, *steps):
-    """steps: (seconds, css). Returns the attributes that attach the animation."""
-    global css
-    css += f"@keyframes {name}{{" + "".join(f"{pc(t)}{{{v}}}" for t, v in steps) + "}"
-    return f'class="a" style="animation-name:{name}"'
-def prompt(i, cmd, start, y):
-    """A prompt that appears at `start` (None: already typed when the loop begins)."""
-    typed = text(cmd, px, y, SIZE, "#fff", MONO)
-    head = text("~", x0, y, SIZE, "#4fd08f", MONOB) + text("$", x0 + 2 * cw, y, SIZE, "#ffb547", MONOB)
-    if start is None: return head + typed
-    n, w, t0, t1 = len(cmd), len(cmd) * cw, start + TYPE - PROMPT, start + TYPE - PROMPT + len(cmd) * KEY
-    clip = frames(f"y{i}", (0, "transform:scaleX(0)"), (t0, f"transform:scaleX(0);animation-timing-function:steps({n})"), (t1, "transform:scaleX(1)"), (LOOP, "transform:scaleX(1)")).replace('"a"', '"a l"')
-    cur = frames(f"c{i}", (0, "transform:none"), (t0, f"transform:none;animation-timing-function:steps({n})"), (t1, f"transform:translateX({w:.1f}px)"), (LOOP, f"transform:translateX({w:.1f}px)"))
-    return (f'<g {frames(f"p{i}", (0, "opacity:0"), (start, "opacity:1"))}>{head}<clipPath id="y{i}"><rect {clip} x="{px:.1f}" y="{y - 32}" width="{w + 1:.1f}" height="44"/></clipPath>'
-            f'<g clip-path="url(#y{i})">{typed}</g><g {frames(f"h{i}", (0, "opacity:1"), (start + PHASE - PROMPT - .4, "opacity:0"))}><g {cur}><rect class="k" x="{px + 1:.1f}" y="{y - 25}" width="{cw - 2:.1f}" height="32" fill="#fff"/></g></g></g>')
-def word(i, name, y, t, accent):
-    cells = [(r, n * 6 + c) for n, ch in enumerate(name) for r, row in enumerate(FONT[ch].split()) for c, on in enumerate(row) if on == "1"]
-    wide, p, out = (len(name) * 6 - 1) * PIXEL, PIXEL, ""
-    if name == "WEAVE":  # threads cross over and under, and shoot in from alternate sides
-        for r in range(7):
-            s = t + .1 + r * .08
-            a = frames(f"w{i}{r}", (0, "transform:scaleX(0)"), (s, "transform:scaleX(0);animation-timing-function:cubic-bezier(.3,0,.2,1)"), (s + .6, "transform:scaleX(1)"), (LOOP, "transform:scaleX(1)")).replace('"a"', '"a l"' if r % 2 == 0 else '"a e"')
-            out += f'<clipPath id="w{i}{r}"><rect {a} x="{x0}" y="{y + r * p}" width="{wide}" height="{p}"/></clipPath><g clip-path="url(#w{i}{r})">'
-            for rr, c in cells:
-                if rr != r: continue
-                x, yy = x0 + c * p, y + r * p
-                over = (r + c) % 2 == 0
-                out += f'<rect x="{x}" y="{yy + 2}" width="{p}" height="{p - 4}" fill="{accent}"/>' if over else f'<rect x="{x + 2}" y="{yy}" width="{p - 4}" height="{p}" fill="#f1ecdf"/>'
-            out += "</g>"
-        return out
-    s, n = t + .1, len(name) * 6 - 1  # one bright line sweeps across and leaves the word behind it
-    a = frames(f"w{i}", (0, "transform:scaleX(0)"), (s, f"transform:scaleX(0);animation-timing-function:steps({n})"), (s + 1.1, "transform:scaleX(1)"), (LOOP, "transform:scaleX(1)")).replace('"a"', '"a l"')
-    b = frames(f"b{i}", (0, "opacity:0;transform:none"), (s, f"opacity:1;transform:none;animation-timing-function:steps({n})"), (s + 1.1, f"opacity:0;transform:translateX({wide}px)"), (LOOP, "opacity:0"))
-    out = f'<clipPath id="w{i}"><rect {a} x="{x0}" y="{y}" width="{wide}" height="{7 * p}"/></clipPath><g clip-path="url(#w{i})">'
-    out += "".join(f'<rect x="{x0 + c * p + 1}" y="{y + r * p + 1}" width="{p - 2}" height="{p - 2}" rx="4" fill="#fff"/>' for r, c in cells)
-    return out + f'</g><g opacity="0"  {b}><rect x="{x0}" y="{y - 6}" width="8" height="{7 * p + 12}" rx="4" fill="{accent}"/></g>'
-content = ""
-for i, (cmd, name, facts, accent) in enumerate(SCREENS):
-    base, t = TOPBAR + 50 + i * PITCH, i * PHASE
-    content += prompt(i, cmd, None if i == 0 else t - PHASE + PROMPT, base) + word(i, name, base + 34, t, accent)
-    top = base + 34 + 77 - (len(facts) - 1) * 21 + 10
-    for n, (key, value) in enumerate(facts):
-        content += f'<g {frames(f"f{i}{n}", (0, "opacity:0"), (t + FACTS + n * .22, "opacity:1"))}>' + text(key, 714, top + n * 42, SIZE, accent, MONO) + text(value, 714 + 6 * cw, top + n * 42, SIZE, "#e6e0d4", MONO) + "</g>"
-# the last prompt retypes the first command, so the loop has no visible seam
-content += prompt("z", SCREENS[0][0], LOOP - PHASE + PROMPT, TOPBAR + 50 + len(SCREENS) * PITCH)
-moves = []
-for i in range(len(SCREENS)):
-    ease = "animation-timing-function:cubic-bezier(.4,0,.2,1)"
-    moves += [((i + 1) * PHASE - .4, f"transform:translateY({-i * PITCH}px);{ease}"), ((i + 1) * PHASE, f"transform:translateY({-(i + 1) * PITCH}px)")]
-scroll = frames("sc", (0, "transform:none"), *moves)
-body = f'<defs><clipPath id="win"><rect y="{TOPBAR + 1}" width="{W}" height="{H - TOPBAR - 3}"/></clipPath></defs><rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="17" fill="#0b0d12" stroke="#2b2f36" stroke-width="2"/><path d="M1 {TOPBAR}H{W - 1}" stroke="#2b2f36" stroke-width="2"/>'
-body += "".join(f'<circle cx="{34 + i * 25}" cy="25" r="7" fill="#3a3f48"/>' for i in range(3)) + text("aditya@bengaluru", W / 2, 32, 19, "#8d8a83", MONO, anchor="middle")
-body += f'<g clip-path="url(#win)"><g {scroll}>{content}</g></g>'
-(OUT / "session.svg").write_text(svg(W, H, body, css, "Terminal that opens Weave, then Trace"))
+# ---------- Terminal: one session that types, answers and scrolls ----------
+W, SIZE, STEP, ROWS, TOPBAR = 1200, 28, 43, 6, 48
+H = TOPBAR + ROWS * STEP + 30
+SESSION = [  # command, output lines, seconds to read them
+    ("whatis weave", ["weave (1)  - message it on WhatsApp, get back a real app", "             built for grassroots India. askweave.xyz"], 3),
+    ("whatis trace", ["trace (1)  - notes, past papers and an AI tutor for CBSE", "             class 11 and 12. asktrace.app"], 3),
+    ("whatis yap", ["yap (1)    - hold two keys, talk, it types what you meant"], 2.2),
+    ("reelqueue demo", ["OK: no clashes, no duplicates"], 2),
+    ("clear", [], .3),
+]
+KEY = .085  # seconds per typed character
+cw = width("0", SIZE, MONO); x0 = 40; px = x0 + 4 * cw
+total = sum(.7 + len(c) * KEY + .25 + wait for c, _, wait in SESSION)
+pc = lambda t: f"{min(100, t / total * 100):.2f}%"
+css = f".a{{animation-duration:{total:.2f}s;animation-iteration-count:infinite;animation-timing-function:step-end}}.x{{transform-box:fill-box;transform-origin:left}}"
+cursor, scroll, rows_svg, t, row, read = [], ["0%{transform:none}"], "", 0, 0, 0
+def shown_from(name, t):
+    return f"@keyframes {name}{{0%{{opacity:0}}{pc(t)}{{opacity:1}}}}" if t > 0 else f"@keyframes {name}{{0%{{opacity:1}}}}"
+def scroll_to(row, t):
+    if row >= ROWS: scroll.append(f"{pc(t)}{{transform:translateY({-(row - ROWS + 1) * STEP}px)}}")
+for i, (cmd, out, wait) in enumerate(SESSION):
+    y = TOPBAR + 42 + row * STEP; scroll_to(row, t)
+    css += shown_from(f"p{i}", t)
+    begin = t + .7 + read  # sit at the prompt while the last answer is read
+    done = begin + len(cmd) * KEY
+    cursor += [f"{pc(t)}{{transform:translate(0,{row * STEP}px)}}", f"{pc(begin)}{{transform:translate(0,{row * STEP}px);animation-timing-function:steps({len(cmd)})}}", f"{pc(done)}{{transform:translate({len(cmd) * cw:.1f}px,{row * STEP}px)}}"]
+    css += f"@keyframes x{i}{{0%{{transform:scaleX(0)}}{pc(begin)}{{transform:scaleX(0);animation-timing-function:steps({len(cmd)})}}{pc(done)},to{{transform:scaleX(1)}}}}"
+    rows_svg += f'<g class="a" style="animation-name:p{i}">' + text("~ $", x0, y, SIZE, "#ffb547", MONOB)
+    rows_svg += f'<clipPath id="t{i}"><rect class="a x" style="animation-name:x{i}" x="{px:.1f}" y="{y - 30}" width="{len(cmd) * cw + 1:.1f}" height="42"/></clipPath><g clip-path="url(#t{i})">' + text(cmd, px, y, SIZE, "#fff", MONO) + "</g></g>"
+    row += 1; t = done + .25
+    if out:
+        css += shown_from(f"o{i}", t); scroll_to(row + len(out) - 1, t)
+        rows_svg += f'<g class="a" style="animation-name:o{i}">'
+        for n, line in enumerate(out):
+            ly = TOPBAR + 42 + (row + n) * STEP
+            lead = len(line) - len(line.lstrip())
+            at = x0 + lead * cw
+            for word in line.strip().split(" "):  # names and links stand out from the rest
+                hot = word in ("weave", "trace", "yap", "OK:") and n == 0
+                link = word.startswith("ask") and "." in word
+                if word: rows_svg += text(word, at, ly, SIZE, "#4fd08f" if hot else "#ffb547" if link else "#e6e0d4", MONOB if hot else MONO)
+                at += (len(word) + 1) * cw
+        rows_svg += "</g>"; row += len(out)
+    read = wait
+css += "@keyframes cu{" + "".join(cursor) + "}@keyframes sc{" + "".join(scroll) + "}"
+body = f'<defs><clipPath id="win"><rect y="{TOPBAR + 13}" width="{W}" height="{H - TOPBAR - 17}"/></clipPath></defs><rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="17" fill="#0b0d12" stroke="#2b2f36" stroke-width="2"/><path d="M1 {TOPBAR}H{W - 1}" stroke="#2b2f36" stroke-width="2"/>'
+body += "".join(f'<circle cx="{34 + i * 25}" cy="25" r="7" fill="#2b2f36"/>' for i in range(3)) + text("aditya@bengaluru", W / 2, 32, 19, "#66645f", MONO, anchor="middle")
+body += f'<g clip-path="url(#win)"><g class="a" style="animation-name:sc">{rows_svg}<rect class="a" style="animation-name:cu" x="{px + 1:.1f}" y="{TOPBAR + 20}" width="{cw - 2:.1f}" height="28" fill="#ffb547" opacity=".85"/></g></g>'
+(OUT / "shell.svg").write_text(svg(W, H, body, css, "Terminal explaining Weave, Trace, yap and reelqueue one command at a time"))
 
 # ---------- Project cards ----------
 W, H = 600, 296
@@ -125,7 +107,8 @@ card("yap", "#ff6d4d", "#2b0f08", "#5a2013", "yap", ["Hold two keys and talk. It
 def lead(name, bg, ink, soft, title, lines, site, art, css, border):
     h = 490
     b = f'<defs><clipPath id="r"><rect width="600" height="{h}" rx="22"/></clipPath></defs><g clip-path="url(#r)"><rect width="600" height="{h}" fill="{bg}"/>{art}'
-    b += text(title, 34, 382, 60, ink, weight=750, track=-.035)
+    if name == "weave": b += weave_logo(34, 342, 262, ink)
+    else: b += trace_mark(35, 382, 43.6) + text(title, 34 + 1.77 * 43.6, 382, 60, ink, weight=750, track=-.035)
     w = width(site, 21, weight=600)
     b += f'<rect x="{566 - w - 32:.0f}" y="342" width="{w + 32:.0f}" height="42" rx="21" fill="{ink}"/>' + text(site, 550, 370, 21, bg, weight=600, anchor="end")
     for i, l in enumerate(lines): b += text(l, 36, 422 + i * 30, 23, soft, weight=500)
@@ -213,13 +196,19 @@ card("stock", "#0d5a40", "#fff", "#c5e8d6", "Stock Market Simulator", ["Real-tim
      "@keyframes c{from{opacity:0}to{opacity:1}}.c{animation:c .25s both}")
 
 # Slim tiles, the same width as a card
-def link(name, label, icon):
-    w, h = 600, 84
-    b = f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="21" fill="#0b0d12" stroke="#2b2f36" stroke-width="2"/><g transform="translate(30 22)">{icon}</g>'
+def link(name, label, icon, shown=390, size=None):
+    """`shown` is the width on the page. `size` also writes that width into the file, for images the README leaves unsized."""
+    w, h = round(600 * shown / 390, 2), 84
+    b = f'<rect x="1" y="1" width="{w - 2:.2f}" height="{h - 2}" rx="21" fill="#0b0d12" stroke="#2b2f36" stroke-width="2"/><g transform="translate(30 22)">{icon}</g>'
     b += text(label, 88, 51, 25, "#fff", weight=600, track=-.01)
-    b += '<path d="M544 51l18-18M549 33h13v13" fill="none" stroke="#8d8a83" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
-    (OUT / f"link-{name}.svg").write_text(svg(w, h, b, "", label, shown=390))
+    b += f'<path d="M{w - 56:.1f} 51l18-18M{w - 51:.1f} 33h13v13" fill="none" stroke="#8d8a83" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    out = svg(w, h, b, "", label, shown=shown)
+    if size: out = out.replace("<svg ", f'<svg width="{size}" height="{size * (h + 30.77) / (w + 30.77):.2f}" ', 1)
+    (OUT / f"link-{name}.svg").write_text(out)
 
 
+mail = lambda bg, ink: f'<rect width="40" height="40" rx="9" fill="{bg}"/><path d="M9 12.500h22v15.500H9zM9.500 13l10.500 8.500L30.500 13" fill="none" stroke="{ink}" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>'
 link("linkedin", "LinkedIn", '<rect width="40" height="40" rx="9" fill="#0a66c2"/>' + text("in", 20, 31, 29, "#fff", weight=800, track=-.04, anchor="middle"))
-link("donechime", "donechime, a chime for Claude Code", '<circle cx="20" cy="20" r="20" fill="#7a4bd6"/><path d="M11 20.500l6.500 6.500 12-13" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>')
+for name, label, bg, ink in (("personal", "Personal", "#ffb547", "#14100a"), ("trace", "Trace", "#fff", "#111")):
+    link(f"mail-{name}", label, mail(bg, ink), shown=185, size=205)
+    link(f"mail-{name}-phone", f"{label} email", mail(bg, ink), size=410)  # full width, where two halves would not fit
