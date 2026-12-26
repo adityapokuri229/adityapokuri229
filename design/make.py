@@ -30,51 +30,6 @@ body += text("I build businesses and ship to prod.", 60, 414, 33, "#e6e0d4", wei
 body += "</g>"
 (OUT / "header.svg").write_text(svg(W, H, body, css, "Aditya Pokuri. Entrepreneur and developer. I build businesses and ship to prod."))
 
-# ---------- Terminal: one session that types, answers and scrolls ----------
-W, SIZE, STEP, ROWS, TOPBAR = 1200, 26, 40, 6, 48
-H = TOPBAR + ROWS * STEP + 30
-SESSION = [  # command, output lines, seconds to read them
-    ("whatis weave", ["weave (1)  - message it on WhatsApp, get back a real app", "             built for grassroots India. askweave.xyz"], 3),
-    ("whatis trace", ["trace (1)  - notes, past papers and an AI tutor for CBSE", "             class 11 and 12. asktrace.app"], 3),
-    ("whatis yap", ["yap (1)    - hold two keys, talk, it types what you meant"], 2.2),
-    ("reelqueue demo", ["OK: no clashes, no duplicates"], 2),
-    ("clear", [], .3),
-]
-KEY = .085  # seconds per typed character
-cw = width("0", SIZE, MONO); x0 = 40; px = x0 + 4 * cw
-total = sum(.7 + len(c) * KEY + .25 + wait for c, _, wait in SESSION)
-pc = lambda t: f"{min(100, t / total * 100):.2f}%"
-css = f".a{{animation-duration:{total:.2f}s;animation-iteration-count:infinite;animation-timing-function:step-end}}.x{{transform-box:fill-box;transform-origin:left}}"
-cursor, scroll, rows_svg, t, row, read = [], ["0%{transform:none}"], "", 0, 0, 0
-def shown_from(name, t):
-    return f"@keyframes {name}{{0%{{opacity:0}}{pc(t)}{{opacity:1}}}}" if t > 0 else f"@keyframes {name}{{0%{{opacity:1}}}}"
-def scroll_to(row, t):
-    if row >= ROWS: scroll.append(f"{pc(t)}{{transform:translateY({-(row - ROWS + 1) * STEP}px)}}")
-for i, (cmd, out, wait) in enumerate(SESSION):
-    y = TOPBAR + 42 + row * STEP; scroll_to(row, t)
-    css += shown_from(f"p{i}", t)
-    begin = t + .7 + read  # sit at the prompt while the last answer is read
-    done = begin + len(cmd) * KEY
-    cursor += [f"{pc(t)}{{transform:translate(0,{row * STEP}px)}}", f"{pc(begin)}{{transform:translate(0,{row * STEP}px);animation-timing-function:steps({len(cmd)})}}", f"{pc(done)}{{transform:translate({len(cmd) * cw:.1f}px,{row * STEP}px)}}"]
-    css += f"@keyframes x{i}{{0%{{transform:scaleX(0)}}{pc(begin)}{{transform:scaleX(0);animation-timing-function:steps({len(cmd)})}}{pc(done)},to{{transform:scaleX(1)}}}}"
-    rows_svg += f'<g class="a" style="animation-name:p{i}">' + text("~ $", x0, y, SIZE, "#ffb547", MONOB)
-    rows_svg += f'<clipPath id="t{i}"><rect class="a x" style="animation-name:x{i}" x="{px:.1f}" y="{y - 30}" width="{len(cmd) * cw + 1:.1f}" height="42"/></clipPath><g clip-path="url(#t{i})">' + text(cmd, px, y, SIZE, "#fff", MONO) + "</g></g>"
-    row += 1; t = done + .25
-    if out:
-        css += shown_from(f"o{i}", t); scroll_to(row + len(out) - 1, t)
-        rows_svg += f'<g class="a" style="animation-name:o{i}">'
-        for n, line in enumerate(out):
-            ly = TOPBAR + 42 + (row + n) * STEP
-            lead = len(line) - len(line.lstrip())
-            rows_svg += text(line.strip(), x0 + lead * cw, ly, SIZE, "#e6e0d4" if n == 0 else "#8d8a83", MONO)
-        rows_svg += "</g>"; row += len(out)
-    read = wait
-css += "@keyframes cu{" + "".join(cursor) + "}@keyframes sc{" + "".join(scroll) + "}"
-body = f'<defs><clipPath id="win"><rect y="{TOPBAR + 13}" width="{W}" height="{H - TOPBAR - 17}"/></clipPath></defs><rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="17" fill="#0b0d12" stroke="#2b2f36" stroke-width="2"/><path d="M1 {TOPBAR}H{W - 1}" stroke="#2b2f36" stroke-width="2"/>'
-body += "".join(f'<circle cx="{34 + i * 25}" cy="25" r="7" fill="#2b2f36"/>' for i in range(3)) + text("aditya@bengaluru", W / 2, 32, 19, "#66645f", MONO, anchor="middle")
-body += f'<g clip-path="url(#win)"><g class="a" style="animation-name:sc">{rows_svg}<rect class="a" style="animation-name:cu" x="{px + 1:.1f}" y="{TOPBAR + 20}" width="{cw - 2:.1f}" height="28" fill="#ffb547" opacity=".85"/></g></g>'
-(OUT / "terminal.svg").write_text(svg(W, H, body, css, "Terminal explaining Weave, Trace, yap and reelqueue one command at a time"))
-
 # ---------- Project cards ----------
 W, H = 600, 296
 
@@ -107,7 +62,7 @@ def lead(name, bg, ink, soft, title, lines, site, art, css, border):
     b += f'<rect x="{566 - w - 32:.0f}" y="342" width="{w + 32:.0f}" height="42" rx="21" fill="{ink}"/>' + text(site, 550, 370, 21, bg, weight=600, anchor="end")
     for i, l in enumerate(lines): b += text(l, 36, 422 + i * 30, 23, soft, weight=500)
     b += f'</g><rect x="1" y="1" width="598" height="{h - 2}" rx="21" fill="none" stroke="{border}" stroke-width="2"/>'
-    (OUT / f"card-{name}.svg").write_text(svg(600, h, b, css, f"{title}: {' '.join(lines)}", shown=390))
+    (OUT / f"lead-{name}.svg").write_text(svg(600, h, b, css, f"{title}: {' '.join(lines)}", shown=390))
 
 
 # Weave: a voice note goes in, a website with a working backend comes out. English, then Hindi.
