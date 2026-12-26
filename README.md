@@ -27,4 +27,6 @@
 
 **[Stock Market Game](https://github.com/adityapokuri229/stock-market)** · A live trading competition with a judge console, built for a school event and now free for anyone to run.
 
+[LinkedIn](https://www.linkedin.com/in/aditya-pokuri/) · [Trace](https://asktrace.app)
+
 <sub>Found a bug, or using one of these? Open an issue on the project. I'd like to hear about it.</sub>
