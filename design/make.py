@@ -25,56 +25,55 @@ body += f'<path d="{dots}" stroke="#ffd591" stroke-width="2.4" opacity=".55"/></
 for i, r in enumerate(runs): body += f'<path class="bus" pathLength="1000" d="{r[2]}" style="animation-duration:{max(14, r[0] / 45):.0f}s;animation-delay:-{i * 5}s"/>'
 body += f'<rect width="{W}" height="{H}" fill="url(#f)"/>'
 body += text("Aditya", 56, 206, 104, "#fff", weight=750, track=-.035) + text("Pokuri", 56, 306, 104, "#fff", weight=750, track=-.035)
-body += text("Entrepreneur.", 60, 372, 33, "#ffb547", weight=650, track=-.01)
+body += text("Entrepreneur and developer.", 60, 372, 33, "#ffb547", weight=650, track=-.01)
 body += text("I build businesses and ship to prod.", 60, 414, 33, "#e6e0d4", weight=450, track=-.01)
 body += "</g>"
-(OUT / "header.svg").write_text(svg(W, H, body, css, "Aditya Pokuri. Entrepreneur. I build businesses and ship to prod."))
+(OUT / "header.svg").write_text(svg(W, H, body, css, "Aditya Pokuri. Entrepreneur and developer. I build businesses and ship to prod."))
 
-# ---------- Terminal: three real commands with their real output, trimmed ----------
-W, H, SIZE, STEP = 1200, 262, 26, 38
-SCENES = [
-    ("yap", "yap", [
-        [("you say    ", "dim"), ("meet at 7, sorry 8", "text")],
-        [("yap types  ", "dim"), ("Meet at 8 PM", "good")],
-        [("any app on Linux, Windows and macOS", "dim")]]),
-    ("reelqueue", "reelqueue demo", [
-        [("Mon 07 Jan 19:00  instagram  ", "text"), ("live", "good")],
-        [("Mon 07 Jan 19:00  youtube    ", "text"), ("live", "good")],
-        [("OK: no clashes, no duplicates", "dim")]]),
-    ("namma-bmtc", "curl -sL nammabmtcdb-api.onrender.com/routes/500-D | jq", [
-        [('"name": ', "dim"), ('"BEL Factory \u21d4 Central Silk Board"', "good"), (",", "dim")],
-        [('"category": ', "dim"), ('"orbital"', "good"), (",", "dim")],
-        [('"stops_count": ', "dim"), ("40", "text"), (",", "dim")]]),
+# ---------- Terminal: one session that types, answers and scrolls ----------
+W, SIZE, STEP, ROWS, TOPBAR = 1200, 26, 40, 6, 48
+H = TOPBAR + ROWS * STEP + 30
+SESSION = [  # command, output lines, seconds to read them
+    ("whatis weave", ["weave (1)  - message it on WhatsApp, get back a real app", "             built for grassroots India. askweave.xyz"], 3),
+    ("whatis trace", ["trace (1)  - notes, past papers and an AI tutor for CBSE", "             class 11 and 12. asktrace.app"], 3),
+    ("whatis yap", ["yap (1)    - hold two keys, talk, it types what you meant"], 2.2),
+    ("reelqueue demo", ["OK: no clashes, no duplicates"], 2),
+    ("clear", [], .3),
 ]
-INK = dict(text="#e6e0d4", dim="#8d8a83", good="#ffb547")
-LOOP, TURN = 18, 100 / len(SCENES)  # seconds for all scenes, and each scene's share in percent
-css = f".s,.x,.o{{animation-duration:{LOOP}s;animation-iteration-count:infinite;animation-timing-function:step-end}}.x{{transform-box:fill-box;transform-origin:left}}@keyframes blink{{50%{{opacity:0}}}}.cur{{animation:blink 1s step-end infinite}}"
-body = f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="17" fill="#0b0d12" stroke="#2b2f36" stroke-width="2"/><path d="M1 56H{W - 1}" stroke="#2b2f36" stroke-width="2"/>'
-tab_x = 40
-for i, (tab, cmd, lines) in enumerate(SCENES):
-    start, end = i * TURN, (i + 1) * TURN
-    typed = start + 1.5 + min(9, len(cmd) * .45)
-    def window(name, a, b):  # visible only between a and b percent of the loop
-        before = "0%{opacity:0}" if a > 0 else ""
-        after = f"{b:.2f}%{{opacity:0}}" if b < 100 else ""
-        return f"@keyframes {name}{{{before}{a:.2f}%{{opacity:1}}{after}}}"
-    css += window(f"s{i}", start, end) + window(f"o{i}", typed + 1.5, end)
-    css += f"@keyframes x{i}{{0%{{transform:scaleX(0)}}{start + 1.5:.2f}%{{transform:scaleX(0);animation-timing-function:steps({len(cmd)})}}{typed:.2f}%,to{{transform:scaleX(1)}}}}"
-    hide = "" if i == 0 else ' opacity="0"'  # what shows if animation is off
-    tw = width(tab, 21, MONO)
-    body += text(tab, tab_x, 36, 21, "#66645f", MONO)
-    body += f'<g class="s" style="animation-name:s{i}"{hide}>' + text(tab, tab_x, 36, 21, "#e6e0d4", MONO) + f'<rect x="{tab_x}" y="53" width="{tw:.0f}" height="4" rx="2" fill="#ffb547"/>'
-    y = 102
-    cw, px = width(cmd, SIZE, MONO), 40 + width("$ ", SIZE, MONO)
-    body += text("$", 40, y, SIZE, "#ffb547", MONOB)
-    body += f'<clipPath id="t{i}"><rect class="x" style="animation-name:x{i}" x="{px:.1f}" y="{y - 30}" width="{cw + 2:.1f}" height="42"/></clipPath><g clip-path="url(#t{i})">' + text(cmd, px, y, SIZE, "#fff", MONO) + "</g>"
-    body += f'<g class="o" style="animation-name:o{i}">'
-    for n, parts in enumerate(lines):
-        x = 40
-        for value, ink in parts:
-            body += text(value, x, y + 44 + n * STEP, SIZE, INK[ink], MONO); x += len(value) * width("0", SIZE, MONO)
-    body += "</g></g>"; tab_x += tw + 44
-(OUT / "terminal.svg").write_text(svg(W, H, body, css, "Terminal showing yap, reelqueue and Namma BMTC running"))
+KEY = .085  # seconds per typed character
+cw = width("0", SIZE, MONO); x0 = 40; px = x0 + 4 * cw
+total = sum(.7 + len(c) * KEY + .25 + wait for c, _, wait in SESSION)
+pc = lambda t: f"{min(100, t / total * 100):.2f}%"
+css = f".a{{animation-duration:{total:.2f}s;animation-iteration-count:infinite;animation-timing-function:step-end}}.x{{transform-box:fill-box;transform-origin:left}}"
+cursor, scroll, rows_svg, t, row, read = [], ["0%{transform:none}"], "", 0, 0, 0
+def shown_from(name, t):
+    return f"@keyframes {name}{{0%{{opacity:0}}{pc(t)}{{opacity:1}}}}" if t > 0 else f"@keyframes {name}{{0%{{opacity:1}}}}"
+def scroll_to(row, t):
+    if row >= ROWS: scroll.append(f"{pc(t)}{{transform:translateY({-(row - ROWS + 1) * STEP}px)}}")
+for i, (cmd, out, wait) in enumerate(SESSION):
+    y = TOPBAR + 42 + row * STEP; scroll_to(row, t)
+    css += shown_from(f"p{i}", t)
+    begin = t + .7 + read  # sit at the prompt while the last answer is read
+    done = begin + len(cmd) * KEY
+    cursor += [f"{pc(t)}{{transform:translate(0,{row * STEP}px)}}", f"{pc(begin)}{{transform:translate(0,{row * STEP}px);animation-timing-function:steps({len(cmd)})}}", f"{pc(done)}{{transform:translate({len(cmd) * cw:.1f}px,{row * STEP}px)}}"]
+    css += f"@keyframes x{i}{{0%{{transform:scaleX(0)}}{pc(begin)}{{transform:scaleX(0);animation-timing-function:steps({len(cmd)})}}{pc(done)},to{{transform:scaleX(1)}}}}"
+    rows_svg += f'<g class="a" style="animation-name:p{i}">' + text("~ $", x0, y, SIZE, "#ffb547", MONOB)
+    rows_svg += f'<clipPath id="t{i}"><rect class="a x" style="animation-name:x{i}" x="{px:.1f}" y="{y - 30}" width="{len(cmd) * cw + 1:.1f}" height="42"/></clipPath><g clip-path="url(#t{i})">' + text(cmd, px, y, SIZE, "#fff", MONO) + "</g></g>"
+    row += 1; t = done + .25
+    if out:
+        css += shown_from(f"o{i}", t); scroll_to(row + len(out) - 1, t)
+        rows_svg += f'<g class="a" style="animation-name:o{i}">'
+        for n, line in enumerate(out):
+            ly = TOPBAR + 42 + (row + n) * STEP
+            lead = len(line) - len(line.lstrip())
+            rows_svg += text(line.strip(), x0 + lead * cw, ly, SIZE, "#e6e0d4" if n == 0 else "#8d8a83", MONO)
+        rows_svg += "</g>"; row += len(out)
+    read = wait
+css += "@keyframes cu{" + "".join(cursor) + "}@keyframes sc{" + "".join(scroll) + "}"
+body = f'<defs><clipPath id="win"><rect y="{TOPBAR + 13}" width="{W}" height="{H - TOPBAR - 17}"/></clipPath></defs><rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="17" fill="#0b0d12" stroke="#2b2f36" stroke-width="2"/><path d="M1 {TOPBAR}H{W - 1}" stroke="#2b2f36" stroke-width="2"/>'
+body += "".join(f'<circle cx="{34 + i * 25}" cy="25" r="7" fill="#2b2f36"/>' for i in range(3)) + text("aditya@bengaluru", W / 2, 32, 19, "#66645f", MONO, anchor="middle")
+body += f'<g clip-path="url(#win)"><g class="a" style="animation-name:sc">{rows_svg}<rect class="a" style="animation-name:cu" x="{px + 1:.1f}" y="{TOPBAR + 20}" width="{cw - 2:.1f}" height="28" fill="#ffb547" opacity=".85"/></g></g>'
+(OUT / "terminal.svg").write_text(svg(W, H, body, css, "Terminal explaining Weave, Trace, yap and reelqueue one command at a time"))
 
 # ---------- Project cards ----------
 W, H = 600, 296
@@ -99,12 +98,34 @@ for i in range(24):
 card("yap", "#ff6d4d", "#2b0f08", "#5a2013", "yap", ["Hold two keys and talk. It types", "what you meant, in any app."], art,
      "@keyframes v{from{transform:scaleY(.3)}to{transform:scaleY(1)}}.b{transform-box:fill-box;transform-origin:center;animation:v .6s ease-in-out infinite alternate}@keyframes k{0%,12%,88%,to{transform:none}20%,80%{transform:translateY(6px)}}.k{animation:k 5s infinite}")
 
+# Lead cards: taller, with the address on them
+def lead(name, bg, ink, soft, title, lines, site, art, css, border):
+    h = 430
+    b = f'<defs><clipPath id="r"><rect width="600" height="{h}" rx="22"/></clipPath></defs><g clip-path="url(#r)"><rect width="600" height="{h}" fill="{bg}"/>{art}'
+    b += text(title, 34, 322, 60, ink, weight=750, track=-.035)
+    w = width(site, 21, weight=600)
+    b += f'<rect x="{566 - w - 32:.0f}" y="282" width="{w + 32:.0f}" height="42" rx="21" fill="{ink}"/>' + text(site, 550, 310, 21, bg, weight=600, anchor="end")
+    for i, l in enumerate(lines): b += text(l, 36, 362 + i * 30, 23, soft, weight=500)
+    b += f'</g><rect x="1" y="1" width="598" height="{h - 2}" rx="21" fill="none" stroke="{border}" stroke-width="2"/>'
+    (OUT / f"card-{name}.svg").write_text(svg(600, h, b, css, f"{title}: {' '.join(lines)}", shown=390))
+
+
+# Weave: ask in a chat, get the real thing back
+def bubble(x, y, w, h, fill, cls, inner): return f'<g class="{cls}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="18" fill="{fill}"/>{inner}</g>'
+ask = "build a website for my bakery"; aw = width(ask, 23, weight=500) + 40
+art = bubble(566 - aw, 32, aw, 54, "#1f7a4d", "m1", text(ask, 566 - aw + 20, 67, 23, "#fff", weight=500))
+art += '<g class="dots" fill="#8b8371">' + "".join(f'<circle cx="{58 + i * 20}" cy="126" r="6"/>' for i in range(3)) + '</g>'
+site = '<rect x="50" y="116" width="150" height="112" rx="10" fill="#f0b24a"/><path d="M50 152V126a10 10 0 0 1 10-10H190a10 10 0 0 1 10 10V152a12.5 12.5 0 0 1-25 0a12.5 12.5 0 0 1-25 0a12.5 12.5 0 0 1-25 0a12.5 12.5 0 0 1-25 0a12.5 12.5 0 0 1-25 0a12.5 12.5 0 0 1-25 0z" fill="#c8452d"/><rect x="68" y="180" width="46" height="34" rx="5" fill="#fff3d6"/><path d="M136 228v-44a7 7 0 0 1 7-7h28a7 7 0 0 1 7 7v44z" fill="#6b3a1c"/>'
+art += bubble(34, 100, 400, 144, "#fff", "m2", site + text("Done. Here", 222, 156, 25, "#1b1a17", weight=650) + text("it is.", 222, 187, 25, "#1b1a17", weight=650) + text("Tap to open", 222, 220, 21, "#1f7a4d", weight=600))
+lead("weave", "#f1ecdf", "#1b1a17", "#5c564a", "Weave", ["Send a WhatsApp, get back a real app", "or website. Built for grassroots India."], "askweave.xyz", art,
+     "@keyframes m1{0%,4%{opacity:0;transform:translateY(16px)}9%,to{opacity:1;transform:none}}@keyframes d{0%,14%,32%,to{opacity:0}15%,31%{opacity:1}}@keyframes m2{0%,32%{opacity:0;transform:translateY(16px)}37%,to{opacity:1;transform:none}}.m1{animation:m1 9s infinite}.m2{animation:m2 9s infinite}.dots{opacity:0;animation:d 9s infinite}", "#f1ecdf")
+
 # Trace: a line finding its way through the chapters
-pts = [(50, 140), (128, 74), (206, 122), (284, 58), (362, 128), (440, 76), (550, 44)]
+pts = [(50, 210), (133, 104), (216, 178), (299, 74), (382, 170), (465, 92), (552, 50)]
 d = f"M{pts[0][0]} {pts[0][1]}" + "".join(f"C{(a[0] + b[0]) / 2} {a[1]} {(a[0] + b[0]) / 2} {b[1]} {b[0]} {b[1]}" for a, b in zip(pts, pts[1:]))
-art = f'<path d="{d}" fill="none" stroke="#34343a" stroke-width="5"/><path class="t" pathLength="100" d="{d}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'
-for i, (x, y) in enumerate(pts): art += f'<circle cx="{x}" cy="{y}" r="11" fill="#0a0a0b" stroke="#5a5a62" stroke-width="4"/><circle class="n" cx="{x}" cy="{y}" r="11" fill="#fff" style="animation-delay:{.3 + i * .42:.2f}s"/>'
-card("trace", "#0a0a0b", "#fff", "#b4b4bc", "Trace", ["Notes, past papers and an AI that", "knows where you are. For CBSE."], art,
+art = f'<path d="{d}" fill="none" stroke="#34343a" stroke-width="6"/><path class="t" pathLength="100" d="{d}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
+for i, (x, y) in enumerate(pts): art += f'<circle cx="{x}" cy="{y}" r="14" fill="#0a0a0b" stroke="#5a5a62" stroke-width="5"/><circle class="n" cx="{x}" cy="{y}" r="14" fill="#fff" style="animation-delay:{.3 + i * .42:.2f}s"/>'
+lead("trace", "#0a0a0b", "#fff", "#b4b4bc", "Trace", ["Notes, past papers and an AI tutor that", "knows where you are. CBSE 11 and 12."], "asktrace.app", art,
      "@keyframes t{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}.t{stroke-dasharray:100;animation:t 3s ease-in-out .3s both}@keyframes n{from{opacity:0}to{opacity:1}}.n{animation:n .2s both}", "#34343a")
 
 # reelqueue: a week of posts sliding into their slots
@@ -137,14 +158,7 @@ for i, c in enumerate(cs):
 card("stock", "#0d5a40", "#fff", "#c5e8d6", "Stock Market Simulator", ["Real-time trading simulation, built", "for a live school competition."], art,
      "@keyframes c{from{opacity:0}to{opacity:1}}.c{animation:c .25s both}")
 
-# donechime: ding
-art = "".join(f'<circle class="r" cx="300" cy="98" r="40" fill="none" stroke="#7a4bd6" stroke-width="4" style="animation-delay:{i * 1.1}s"/>' for i in range(3))
-art += '<circle cx="300" cy="98" r="40" fill="#7a4bd6"/><path d="M282 99l13 13 24-27" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
-card("chime", "#efe7fb", "#24123f", "#56427a", "donechime", ["Claude Code plugin that plays a", "chime when the work is done."], art,
-     "@keyframes r{from{transform:scale(1);opacity:.8}to{transform:scale(1.95);opacity:0}}.r{transform-box:fill-box;transform-origin:center;animation:r 3.3s linear infinite}")
-
-
-# Links, the same width as a card
+# Slim tiles, the same width as a card
 def link(name, label, icon):
     w, h = 600, 84
     b = f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="21" fill="#0b0d12" stroke="#2b2f36" stroke-width="2"/><g transform="translate(30 22)">{icon}</g>'
@@ -154,4 +168,4 @@ def link(name, label, icon):
 
 
 link("linkedin", "LinkedIn", '<rect width="40" height="40" rx="9" fill="#0a66c2"/>' + text("in", 20, 31, 29, "#fff", weight=800, track=-.04, anchor="middle"))
-link("trace", "asktrace.app", '<path d="M4 30C12 30 10 10 20 10S28 26 36 8" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><g fill="#fff"><circle cx="4" cy="30" r="5"/><circle cx="20" cy="10" r="5"/><circle cx="36" cy="8" r="5"/></g>')
+link("donechime", "donechime, a chime for Claude Code", '<circle cx="20" cy="20" r="20" fill="#7a4bd6"/><path d="M11 20.500l6.500 6.500 12-13" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>')
